@@ -10,7 +10,7 @@ A lightweight, self-hosted **multi-provider LLM router** with automatic fallback
 
 ## Quick Start (Docker)
 ```bash
-git clone [https://github.com/WaelOGC/ogc-llm-router.git](https://github.com/WaelOGC/ogc-llm-router.git)
+git clone https://github.com/WaelOGC/ogc-llm-router.git
 cd ogc-llm-router
 cp .env.example .env
 # Add at least one provider API key in .env
