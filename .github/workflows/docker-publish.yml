@@ -5,9 +5,6 @@ on:
     types: [published]
   workflow_dispatch:
 
-env:
-  IMAGE_NAME: ghcr.io/${{ github.repository }}/ogc-llm-router
-
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
@@ -26,7 +23,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Lowercase image name
-        run: echo "IMAGE_LOWER=${{ github.repository_owner }}/ogc-llm-router" | tr '[:upper:]' '[:lower:]' >> $GITHUB_ENV
+        id: image
+        shell: bash
+        run: printf 'name=%s\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
@@ -34,4 +33,4 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ env.IMAGE_LOWER }}:latest
+            ghcr.io/${{ steps.image.outputs.name }}:latest
