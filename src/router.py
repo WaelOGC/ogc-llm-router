@@ -5,7 +5,7 @@ import uuid
 import httpx
 
 from src.config import Settings
-from src.pricing import estimate_cost_usd
+from src.pricing import estimate_cost_usd, load_model_rates
 from src.providers.base import BaseProvider
 from src.providers.gemini import GeminiProvider
 from src.providers.anthropic import AnthropicProvider
@@ -26,6 +26,7 @@ class AllProvidersFailedError(Exception):
 class LLMRouter:
     def __init__(self, settings: Settings):
         self.settings = settings
+        self.model_rates = load_model_rates()
         self.providers: dict[str, BaseProvider] = {
             "gemini": GeminiProvider(settings.gemini_api_key, settings.gemini_model),
             "anthropic": AnthropicProvider(settings.anthropic_api_key, settings.anthropic_model),
@@ -71,7 +72,7 @@ class LLMRouter:
                         timeout_seconds=timeout_seconds,
                     )
                     latency_ms = int((time.perf_counter() - start_time) * 1000)
-                    cost_usd = estimate_cost_usd(result.provider, result.input_tokens, result.output_tokens)
+                    cost_usd = estimate_cost_usd(result.provider, result.model, result.input_tokens, result.output_tokens, self.model_rates)
 
                     log_entry = {
                         "request_id": request_id,
@@ -104,7 +105,10 @@ class LLMRouter:
                     failed_providers.append({"provider": key, "reason": f"HTTP {status}"})
                     if status not in TRANSIENT_STATUS_CODES:
                         break
+                except httpx.RequestError as exc:
+                    failed_providers.append({"provider": key, "reason": type(exc).__name__})
                 except Exception as exc:
                     failed_providers.append({"provider": key, "reason": type(exc).__name__})
+                    break
 
         raise AllProvidersFailedError(failed_providers)
