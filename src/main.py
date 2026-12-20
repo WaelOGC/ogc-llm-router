@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException
+import secrets
+
+from fastapi import FastAPI, HTTPException, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
 from src.config import get_settings
@@ -6,11 +9,12 @@ from src.router import AllProvidersFailedError, LLMRouter
 
 settings = get_settings()
 router = LLMRouter(settings)
+bearer = HTTPBearer(auto_error=False)
 
 app = FastAPI(
     title="OGC LLM Router",
     description="Lightweight multi-provider LLM router with automatic fallback and cost logging. Built by OGC NewFinity.",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 
@@ -35,7 +39,16 @@ async def health():
 
 
 @app.post("/v1/chat")
-async def chat(request: ChatRequest):
+async def chat(
+    request: ChatRequest,
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer),
+):
+    if settings.router_api_key and (
+        credentials is None
+        or not secrets.compare_digest(credentials.credentials.encode(), settings.router_api_key.encode())
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key",
+                            headers={"WWW-Authenticate": "Bearer"})
     if not router.active_providers():
         raise HTTPException(
             status_code=503,

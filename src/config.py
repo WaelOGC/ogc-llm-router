@@ -20,6 +20,7 @@ class Settings:
     qwen_api_key: str
     qwen_base_url: str
     qwen_model: str
+    router_api_key: str = ""
 
 
 def get_settings() -> Settings:
@@ -39,4 +40,5 @@ def get_settings() -> Settings:
         qwen_api_key=os.getenv("QWEN_API_KEY", "").strip(),
         qwen_base_url=os.getenv("QWEN_BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1").strip(),
         qwen_model=os.getenv("QWEN_MODEL", "qwen-plus").strip(),
+        router_api_key=os.getenv("ROUTER_API_KEY", "").strip(),
     )
